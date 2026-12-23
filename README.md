@@ -1,6 +1,6 @@
 # Tempo
 
-Tempo komanda tapşırıqlarını prioritet, son tarix və təxmini müddət üzrə idarə edən tətbiqdir. Express API məlumatları MongoDB-də saxlayır.
+Tempo komanda tapşırıqlarını prioritet, son tarix, asılılıq və gündəlik tutuma görə planlaşdıran tətbiqdir. Express API məlumatları MongoDB-də saxlayır.
 
 ## Lokal işə salma
 
@@ -44,6 +44,7 @@ npm run admin:grant -- admin@example.com
 | `GET /api/tasks/:id` | İstifadəçinin görə bildiyi tapşırığın detalları. |
 | `PATCH /api/tasks/:id` | Admin sahələri dəyişə bilər. Üzv öz tapşırığının yalnız `status` sahəsini dəyişə bilər. |
 | `DELETE /api/tasks/:id` | Admin tapşırığı silə bilər. |
+| `GET /api/plan` | İstifadəçi üçün hesablanmış günlük plan. |
 
 Tapşırıq yaratmaq üçün tələb olunan sahələr `title`, `priority`, `estimateMinutes` və `assigneeId`-dir. Nümunə sorğudakı `assigneeId` dəyərini `GET /api/users` cavabındakı hesab ID-si ilə əvəz edin.
 
@@ -62,11 +63,40 @@ Prioritet `low`, `medium` və ya `high` ola bilər. Müddət 1–1440 tam dəqiq
 
 Siyahı sorğuları `limit` və `offset` qəbul edir. Standart dəyərlər 50 və 0-dır. Tapşırıq siyahısını `?status=todo` ilə filtrləmək olar. Siyahı cavabı `items`, `limit` və `offset` qaytarır.
 
-## İnteqrasiya testləri
+## Asılılıqlar və gün planı
+
+Admin tapşırığı yaradanda və ya redaktə edəndə `dependsOn` sahəsinə ilkin işlərin ID-lərini yaza bilər. Məsələn, videonun çəkilişindən əvvəl demo məlumatları hazır olmalıdırsa, video tapşırığının `dependsOn` siyahısına hazırlıq tapşırığının ID-si əlavə edilir. Boş siyahı bütün asılılıqları silir. Eyni ID-ni təkrarlamaq, mövcud olmayan işi göstərmək və ya birbaşa və dolayı dövrə yaratmaq olmaz.
+
+İlkin işlər tamamlanana qədər asılı iş `todo` statusunda qalır. Başlanmış və ya tamamlanmış asılı iş varsa, onun ilkin işini yenidən açmaq üçün əvvəlcə asılı işi `todo` statusuna qaytarmaq lazımdır. Başqa işə bağlı ilkin tapşırığı silmək üçün əvvəlcə həmin asılılığı silin.
+
+```http
+GET /api/plan?date=2027-03-05&capacityMinutes=90
+Authorization: Bearer <token>
+```
+
+Üzv öz planını görür. Admin `assigneeId` parametrini əlavə edib başqa üzvün planına baxa bilər. Standart tutum 480 dəqiqədir. `date` göstərilməzsə cari UTC günü götürülür. Tarix sorğu anındakı açıq işlərə tətbiq olunur və həmin UTC günündə tamamlanan işlərin təxmini dəqiqələrini tutumdan çıxır. Bu endpoint planı hesablayır və verilənlər bazasına plan yazmır.
+
+Planlayıcı əvvəl son tarixə, sonra prioritetə baxır. Bunlar eynidirsə, əvvəl yaradılan iş önə keçir. Təcili işin sıralamadakı üstünlüyü birbaşa və dolayı ilkin işlərinə keçir. Mövcud tutuma sığmayan böyük işdən sonra daha qısa işlər yoxlanılır.
+
+| Cavab sahəsi | Mənası |
+| --- | --- |
+| `scheduled` | Hazır olan və tutuma sığan işlər. |
+| `deferred` | Hazır olan, amma qalan dəqiqələrə sığmayan işlər. |
+| `blocked` | Bitməmiş ilkin işləri olan tapşırıqlar. |
+| `completedMinutes` | Göstərilən gündə tamamlanmış işlərin təxmini dəqiqələri. |
+| `scheduledMinutes` | Planlaşdırılan açıq işlərin təxmini dəqiqələri. |
+| `remainingMinutes` | Plan qurulduqdan sonra sərbəst qalan dəqiqələr. |
+
+Hər işin `reason` sahəsi sıralama, bloklanma və ya təxirəsalma səbəbini göstərir. Üzv başqa üzvə təyin edilmiş ilkin və ya asılı işin ID-sini görmür.
+
+Asılılığın yoxlanması və yazılması eyni API prosesində ardıcıllaşdırılır. Tətbiqi bir Express prosesi ilə işə salın.
+
+
+## Testlər
 
 ```sh
 docker compose up -d mongo
 npm test
 ```
 
-Testlər standart olaraq lokal MongoDB instansına qoşulur. Başqa instans üçün `MONGODB_TEST_URI` təyin edin. Test öz təsadüfi adlı bazasını yaradır və sonunda onu silir.
+Planlayıcının unit testlərini ayrıca `node --test test/plan.test.js` ilə işlədə bilərsiniz. İnteqrasiya testləri standart olaraq lokal MongoDB instansına qoşulur. Başqa instans üçün `MONGODB_TEST_URI` təyin edin. Test öz təsadüfi adlı bazasını yaradır və sonunda onu silir.
