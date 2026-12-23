@@ -168,6 +168,81 @@ test('account and task API against MongoDB', async (t) => {
     assert.equal((await call(location, { token: adminToken })).status, 404);
   });
 
+  await t.test('plans a member day and opens dependent work after completion', async () => {
+    const taskUrl = '/api/tasks';
+    const now = new Date();
+    const day = now.toISOString().slice(0, 10);
+    const nextDay = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
+    const fields = { estimateMinutes: 30, priority: 'low', assigneeId: memberId };
+    const create = (body) => call(taskUrl, {
+      method: 'POST', token: adminToken, body: { ...fields, ...body },
+    });
+    const prepare = await create({ title: 'Prepare data', dueDate: nextDay });
+    const prepareId = prepare.data.task.id;
+    const video = await create({
+      title: 'Record demo', dueDate: day, priority: 'high', estimateMinutes: 60, dependsOn: [prepareId],
+    });
+    assert.equal(video.status, 201);
+    assert.deepEqual(video.data.task.dependsOn, [prepareId]);
+    const readme = await create({ title: 'Fix README', dueDate: nextDay, priority: 'medium', estimateMinutes: 45 });
+    const videoId = video.data.task.id;
+
+    const memberTask = await call(taskUrl + '/' + videoId, { token: memberToken });
+    assert.equal(memberTask.data.task.dependencyCount, 1);
+    assert.equal(memberTask.data.task.dependsOn, undefined);
+    assert.equal((await call('/api/plan', { token: memberToken })).status, 200);
+    assert.equal((await call('/api/plan?assigneeId=' + memberId, { token: otherToken })).status, 403);
+    assert.equal((await call('/api/plan?capacityMinutes=-1', { token: memberToken })).status, 400);
+
+    const query = '/api/plan?date=' + day + '&capacityMinutes=90';
+    const initial = await call(query + '&assigneeId=' + memberId, { token: adminToken });
+    assert.deepEqual(initial.data.scheduled.map(({ taskId }) => taskId), [prepareId, readme.data.task.id]);
+    assert.equal(initial.data.scheduled[0].inheritedFromTaskId, videoId);
+    assert.deepEqual(initial.data.blocked[0].blockedBy, [prepareId]);
+
+    const update = (id, body, token = memberToken) => call(taskUrl + '/' + id, { method: 'PATCH', body, token });
+    const premature = await update(videoId, { status: 'done' });
+    assert.equal(premature.status, 409);
+    assert.equal(premature.data.error.code, 'TASK_BLOCKED');
+    assert.equal((await call(taskUrl + '/' + prepareId, { method: 'DELETE', token: adminToken })).status, 409);
+
+    const completion = await update(prepareId, { status: 'done' });
+    const completionDay = completion.data.task.completedAt.slice(0, 10);
+    const nextPlan = await call('/api/plan?date=' + completionDay + '&capacityMinutes=90', { token: memberToken });
+    assert.deepEqual(nextPlan.data.scheduled.map(({ taskId }) => taskId), [videoId]);
+    assert.equal(nextPlan.data.completedMinutes, 30);
+    assert.equal(nextPlan.data.remainingMinutes, 0);
+    assert.deepEqual(nextPlan.data.deferred.map(({ taskId }) => taskId), [readme.data.task.id]);
+    assert.deepEqual(nextPlan.data.blocked, []);
+
+    assert.equal((await update(videoId, { status: 'in_progress' })).status, 200);
+    const reopen = await update(prepareId, { status: 'todo' });
+    assert.equal(reopen.status, 409);
+    assert.equal(reopen.data.error.code, 'DEPENDENT_ALREADY_STARTED');
+  });
+
+  await t.test('rejects invalid, direct and concurrent indirect dependency cycles', async () => {
+    const taskUrl = '/api/tasks';
+    const fields = { estimateMinutes: 30, priority: 'low', assigneeId: memberId };
+    const create = (title, extra) => call(taskUrl, {
+      method: 'POST', token: adminToken, body: { title, ...fields, ...extra },
+    });
+    const first = (await create('First')).data.task.id;
+    const second = (await create('Second')).data.task.id;
+    const third = (await create('Third', { dependsOn: [second] })).data.task.id;
+
+    const update = (id, dependsOn) => call(taskUrl + '/' + id, {
+      method: 'PATCH', token: adminToken, body: { dependsOn },
+    });
+    assert.equal((await update(first, [new ObjectId().toHexString()])).data.error.code, 'DEPENDENCY_NOT_FOUND');
+    assert.equal((await update(first, [second, second])).data.error.code, 'DUPLICATE_DEPENDENCY');
+    assert.equal((await update(first, [first])).data.error.code, 'DEPENDENCY_CYCLE');
+
+    const outcomes = await Promise.all([update(first, [third]), update(second, [first])]);
+    assert.deepEqual(outcomes.map(({ status }) => status).sort(), [200, 409]);
+    assert.equal(outcomes.find(({ status }) => status === 409).data.error.code, 'DEPENDENCY_CYCLE');
+  });
+
   await t.test('rejects expired and revoked sessions', async () => {
     const tokenHash = createHash('sha256').update(otherToken).digest('hex');
     await db.collection('sessions').updateOne({ _id: tokenHash }, { $set: { expiresAt: new Date(0) } });

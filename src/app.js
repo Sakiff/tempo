@@ -2,11 +2,13 @@ import express from 'express';
 import { MongoNetworkError, MongoServerSelectionError } from 'mongodb';
 import { createAccounts } from './accounts/index.js';
 import { HttpError } from './http.js';
-import { createTasksRouter } from './tasks/index.js';
+import { createSchedulerRouter } from './scheduler/index.js';
+import { createTasks } from './tasks/index.js';
 
 export function createApp(db) {
   const app = express();
   const accounts = createAccounts(db);
+  const tasks = createTasks(db, accounts);
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16kb' }));
@@ -22,7 +24,8 @@ export function createApp(db) {
 
   app.use('/api/auth', accounts.authRouter);
   app.use('/api/users', accounts.usersRouter);
-  app.use('/api/tasks', createTasksRouter(db, accounts));
+  app.use('/api/tasks', tasks.router);
+  app.use('/api/plan', createSchedulerRouter(accounts, tasks));
 
   app.use((_request, _response) => {
     throw new HttpError(404, 'NOT_FOUND', 'Endpoint not found.');
