@@ -14,7 +14,22 @@
   </head>
   <body>
     <a class="skip-link" href="#content">Məzmuna keç</a>
-    <div id="app"><p class="boot" role="status">Tempo açılır…</p></div>
+    <div id="app">
+      <main class="boot" id="content">
+        <div class="boot-card" role="status">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Tempo<span class="brand-dot">.</span></span>
+          </div>
+          <div class="boot-calendar" aria-hidden="true">
+            <span class="boot-slot"></span>
+            <span class="boot-slot"></span>
+            <span class="boot-slot"></span>
+          </div>
+          <p class="boot-message">Tempo açılır…</p>
+        </div>
+      </main>
+    </div>
     <div id="announcement" class="visually-hidden" role="status"></div>
     <dialog id="task-dialog" aria-labelledby="dialog-title"></dialog>
     <dialog

@@ -57,10 +57,13 @@ function destination() {
   return 'planner';
 }
 
+function isAuthPage(target = destination()) {
+  return !state.user && ['login', 'register', 'team-create'].includes(target);
+}
+
 function render() {
   const teamNameDraft = app.querySelector('#workspace-name')?.value;
   const target = destination();
-  const authPage = !state.user && ['login', 'register', 'team-create'].includes(target);
   const active = document.activeElement;
   const focusAttributes = ['action', 'date', 'select', 'task', 'person'];
   const focusKey = active && app.contains(active) && focusAttributes.find((name) => active.dataset[name]);
@@ -68,7 +71,7 @@ function render() {
   const onNav = active?.classList.contains('nav-item') ? active.getAttribute('href') : null;
 
   state.view = ['planner', 'tasks', 'team', 'team-create'].includes(target) ? target : 'planner';
-  app.innerHTML = authPage
+  app.innerHTML = isAuthPage(target)
     ? authView(target === 'register' ? 'register' : 'login', '', authMessage)
     : shell(state);
   const nameField = app.querySelector('#workspace-name');
@@ -747,5 +750,5 @@ if (state.token) {
     else state.error = error.message;
   }
 }
-render();
-if (state.user || !app.querySelector('.auth-form')) await refresh({ lists: true });
+if (isAuthPage()) render();
+else await refresh({ lists: true });
