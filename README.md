@@ -14,6 +14,16 @@ npm start
 
 API standart olaraq 3000-ci portda işləyir. Başqa baza və ya port üçün `.env.example` faylını `.env` adı ilə kopyalayıb `MONGODB_URI` və `PORT` dəyərlərini təyin edin. Dəyişikliklər zamanı serverin avtomatik yenilənməsi üçün `npm run dev` işlədin.
 
+## Veb interfeys
+
+Server işə düşəndən sonra brauzerdə `http://localhost:3000` ünvanını açın. İlk açılışda sintetik məlumatlarla nümunə plan görünür. Hesab yaratmaq və real tapşırıqlara keçmək üçün **Daxil ol** seçin.
+
+- **Həftəlik təqvim** tapşırıqları son tarixə görə göstərir. Tarix seçəndə yan panel həmin gün üçün gündəlik planı hesablayır.
+- **Günün planı** iş tutumunu dəyişməyə, planlaşdırılan və bloklanan işi açmağa imkan verir. Admin planın sahibini də seçə bilər.
+- **Tapşırıqlar** hissəsində axtarış və status filtri var. Admin ilkin işləri seçərək yeni tapşırıq yarada və mövcud işi redaktə edə bilər. Üzv öz tapşırığının statusunu dəyişə bilər.
+
+Frontend və API eyni Express serverindən açılır. Ayrı frontend qurma əmri tələb olunmur.
+
 ## Hesab və rollar
 
 Qeydiyyat üçün `POST /api/auth/register` endpoint-inə `name`, `email` və `password` göndərin. Şifrə 15–128 simvol olmalıdır. Hər hesab `member` rolu ilə yaradılır.

@@ -1,7 +1,9 @@
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { MongoNetworkError, MongoServerSelectionError } from 'mongodb';
 import { createAccounts } from './accounts/index.js';
 import { HttpError } from './http.js';
+import { createDemoRouter } from './scheduler/demo.js';
 import { createSchedulerRouter } from './scheduler/index.js';
 import { createTasks } from './tasks/index.js';
 
@@ -26,6 +28,8 @@ export function createApp(db) {
   app.use('/api/users', accounts.usersRouter);
   app.use('/api/tasks', tasks.router);
   app.use('/api/plan', createSchedulerRouter(accounts, tasks));
+  app.use('/api/demo', createDemoRouter());
+  app.use(express.static(fileURLToPath(new URL('../public/', import.meta.url))));
 
   app.use((_request, _response) => {
     throw new HttpError(404, 'NOT_FOUND', 'Endpoint not found.');
