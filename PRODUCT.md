@@ -6,7 +6,7 @@
 web
 
 ## Stack
-Express və MongoDB. Brauzer interfeysi HTML, CSS və JavaScript ilə eyni serverdən təqdim olunur.
+Express və standart saxlama üçün MongoDB. Lokal nümayiş rejimi daxili SQLite istifadə edir. Brauzer interfeysi HTML, CSS və JavaScript ilə eyni serverdən təqdim olunur.
 
 ## Users
 Üç nəfərlik tələbə komandaları. Admin işi üzvə təyin edir və komanda planını izləyir. Üzv öz işlərini və onların sırasının səbəbini görür.

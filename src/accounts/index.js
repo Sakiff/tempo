@@ -2,8 +2,10 @@ import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { HttpError, pagination, parse } from '../http.js';
+import { createAccountIndexes } from '../migrations.js';
+import { HttpError, objectId, pagination, parse } from '../http.js';
 import { hashPassword, hashToken, matchesPassword } from './credentials.js';
+import { createWorkspaces } from './workspaces.js';
 
 const hour = 60 * 60 * 1000;
 export const emailAddress = z.string().trim().toLowerCase().max(254).pipe(z.email());
@@ -11,11 +13,23 @@ const password = z.string().min(1).max(128);
 const loginFields = z.strictObject({ email: emailAddress, password });
 const registerFields = loginFields.extend({
   name: z.string().trim().min(1).max(80),
-  password: password.min(15),
+  password: password.min(8),
 });
 
+function isInTeam(user) {
+  return Boolean(user && (user.role === 'admin' || user.teamMember !== false));
+}
+
 function publicUser(user) {
-  return { id: user._id.toHexString(), name: user.name, email: user.email, role: user.role };
+  return {
+    id: user._id.toHexString(),
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    teamId: user.teamId ?? null,
+    teamMember: isInTeam(user),
+    teamInvitePending: !isInTeam(user) && user.teamInvitePending === true,
+  };
 }
 
 function unauthenticated() {
@@ -30,6 +44,7 @@ export function requireAdmin(request, _response, next) {
 }
 
 export function createAccounts(db) {
+  const workspaces = createWorkspaces(db);
   const users = db.collection('users');
   const sessions = db.collection('sessions');
   const authRouter = Router();
@@ -37,10 +52,7 @@ export function createAccounts(db) {
   let indexes;
 
   function ensureIndexes() {
-    indexes ??= Promise.all([
-      users.createIndex({ email: 1 }, { unique: true }),
-      sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    ]).catch((error) => {
+    indexes ??= createAccountIndexes(db).catch((error) => {
       indexes = undefined;
       throw error;
     });
@@ -57,7 +69,7 @@ export function createAccounts(db) {
     },
   });
 
-  async function authenticate(request, response, next) {
+  async function authenticateIdentity(request, response, next) {
     const match = /^Bearer ([\da-f]{64})$/i.exec(request.get('Authorization') ?? '');
     if (!match) throw unauthenticated();
 
@@ -70,7 +82,25 @@ export function createAccounts(db) {
 
     response.set('Cache-Control', 'no-store');
     request.auth = { user, sessionId };
-    next();
+    return next();
+  }
+
+  async function authenticate(request, response, next) {
+    await authenticateIdentity(request, response, async () => {
+      const value = request.get('X-Tempo-Team');
+      if (value) {
+        const teamId = parse(objectId, value).toHexString();
+        const profile = await workspaces.access(teamId, request.auth.user._id);
+        request.auth.user = {
+          ...request.auth.user,
+          teamId,
+          role: profile.role,
+          teamMember: true,
+          teamInvitePending: false,
+        };
+      }
+      next();
+    });
   }
 
   authRouter.post('/register', authLimiter, async (request, response) => {
@@ -81,6 +111,8 @@ export function createAccounts(db) {
       email: fields.email,
       password: await hashPassword(fields.password),
       role: 'member',
+      teamMember: false,
+      teamInvitePending: false,
       createdAt: new Date(),
     };
 
@@ -112,21 +144,88 @@ export function createAccounts(db) {
     response.json({ user: publicUser(request.auth.user) });
   });
 
-  authRouter.post('/logout', authenticate, async (request, response) => {
+  authRouter.post('/logout', authenticateIdentity, async (request, response) => {
     await sessions.deleteOne({ _id: request.auth.sessionId });
     response.status(204).end();
   });
 
   usersRouter.get('/', authenticate, requireAdmin, async (request, response) => {
     const { offset = 0, limit = 50 } = parse(pagination, request.query);
-    const items = await users.find({}, { projection: { password: 0 } })
-      .sort({ _id: 1 }).skip(offset).limit(limit).toArray();
+    if (request.auth.user.teamId) {
+      const roster = await workspaces.roster(request.auth.user.teamId, true);
+      response.json({ items: roster.slice(offset, offset + limit), offset, limit });
+      return;
+    }
+    const items = await users
+      .find({}, { projection: { password: 0 } })
+      .sort({ _id: 1 })
+      .skip(offset)
+      .limit(limit)
+      .toArray();
     response.json({ items: items.map(publicUser), offset, limit });
   });
 
-  async function isUser(id) {
-    return Boolean(await users.findOne({ _id: id }, { projection: { _id: 1 } }));
+  async function findTeamAccount(id) {
+    return users.findOne({ _id: id }, { projection: { role: 1, teamMember: 1 } });
   }
 
-  return { authRouter, usersRouter, authenticate, isUser };
+  async function isTeamMember(id, teamId) {
+    if (teamId) return workspaces.isMember(teamId, id);
+    return isInTeam(await findTeamAccount(id));
+  }
+
+  async function listTeam(user) {
+    if (user.teamId) return workspaces.roster(user.teamId);
+    if (!isInTeam(user)) {
+      throw new HttpError(403, 'NOT_ON_TEAM', 'Accept an invitation to view the team.');
+    }
+    const people = await users
+      .find({}, { projection: { name: 1, role: 1, teamMember: 1 } })
+      .sort({ _id: 1 })
+      .toArray();
+    return people.filter(isInTeam).map(({ _id, name, role }) => ({ id: _id.toHexString(), name, role }));
+  }
+
+  async function invite(id) {
+    const result = await users.updateOne(
+      { _id: id, role: 'member', teamMember: false },
+      { $set: { teamInvitePending: true } },
+    );
+    if (result.matchedCount) return;
+    const user = await findTeamAccount(id);
+    if (!user) throw new HttpError(404, 'USER_NOT_FOUND', 'This account does not exist.');
+    throw new HttpError(409, 'ALREADY_ON_TEAM', 'This account is already on the team.');
+  }
+
+  async function acceptInvitation(id) {
+    const result = await users.updateOne(
+      { _id: id, teamMember: false, teamInvitePending: true },
+      { $set: { teamMember: true, teamInvitePending: false } },
+    );
+    if (result.matchedCount || (await isTeamMember(id))) return;
+    throw new HttpError(409, 'NO_TEAM_INVITATION', 'There is no invitation to accept.');
+  }
+
+  async function removeFromTeam(id) {
+    const user = await findTeamAccount(id);
+    if (!user) throw new HttpError(404, 'USER_NOT_FOUND', 'This account does not exist.');
+    if (user.role === 'admin') {
+      throw new HttpError(409, 'CANNOT_REMOVE_ADMIN', 'Admins are always on the team.');
+    }
+    if (!isInTeam(user)) return;
+    await users.updateOne({ _id: id }, { $set: { teamMember: false, teamInvitePending: false } });
+  }
+
+  return {
+    authRouter,
+    usersRouter,
+    authenticate,
+    authenticateIdentity,
+    workspaces,
+    isTeamMember,
+    listTeam,
+    invite,
+    acceptInvitation,
+    removeFromTeam,
+  };
 }

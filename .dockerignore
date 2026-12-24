@@ -1,0 +1,10 @@
+.git
+.github
+.impeccable
+.tempo
+.env
+.env.*
+node_modules
+coverage
+test
+*.log

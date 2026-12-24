@@ -22,7 +22,12 @@ function task(id, fields = {}) {
 
 function plan(tasks, fields = {}) {
   return buildPlan(tasks, {
-    assigneeId: 'alice', viewerId: 'alice', date, capacityMinutes: 90, canSeeAll: false, ...fields,
+    assigneeId: 'alice',
+    viewerId: 'alice',
+    date,
+    capacityMinutes: 90,
+    canSeeAll: false,
+    ...fields,
   });
 }
 
@@ -45,7 +50,10 @@ test('inherits urgency through multiple blocked tasks', () => {
 test('opens a task after its prerequisite completes and subtracts completed estimates', () => {
   const prepare = task('prepare', { status: 'done', completedAt: new Date(date + 'T12:00:00Z') });
   const video = task('record', {
-    dueDate: date, priority: 'high', estimateMinutes: 60, dependsOn: [prepare.id],
+    dueDate: date,
+    priority: 'high',
+    estimateMinutes: 60,
+    dependsOn: [prepare.id],
   });
   const result = plan([video, prepare, task('readme')]);
   assert.deepEqual(taskIds(result.scheduled), [video.id]);
@@ -61,7 +69,10 @@ test('sorts by deadline, priority and creation time before packing by available 
   const earliest = task('long', { dueDate: date, priority: 'high', estimateMinutes: 90 });
   const medium = task('second', { dueDate: date, priority: 'medium', estimateMinutes: 20 });
   const first = task('first', {
-    dueDate: date, priority: 'medium', estimateMinutes: 20, createdAt: new Date('2027-03-02T00:00:00Z'),
+    dueDate: date,
+    priority: 'medium',
+    estimateMinutes: 20,
+    createdAt: new Date('2027-03-02T00:00:00Z'),
   });
   const later = task('later', { dueDate: tomorrow, priority: 'high', estimateMinutes: 5 });
   const undated = task('no-date', { priority: 'high', estimateMinutes: 5 });
@@ -74,10 +85,16 @@ test('sorts by deadline, priority and creation time before packing by available 
 test('keeps private cross-assignee dependencies and urgency sources out of member plans', () => {
   const privateWork = task('private', { assigneeId: 'bob', title: 'Private work' });
   const privateDeadline = task('private-deadline', {
-    assigneeId: 'bob', title: 'Private deadline', dueDate: date, dependsOn: ['prepare'],
+    assigneeId: 'bob',
+    title: 'Private deadline',
+    dueDate: date,
+    dependsOn: ['prepare'],
   });
   const tasks = [
-    privateWork, privateDeadline, task('prepare'), task('blocked', { dependsOn: [privateWork.id] }),
+    privateWork,
+    privateDeadline,
+    task('prepare'),
+    task('blocked', { dependsOn: [privateWork.id] }),
   ];
   const member = plan(tasks);
   assert.equal(member.scheduled[0].inheritedUrgency, true);
@@ -92,12 +109,15 @@ test('keeps private cross-assignee dependencies and urgency sources out of membe
 });
 
 test('handles zero capacity and pre-existing completions without timestamps', () => {
-  const result = plan([
-    task('today', { status: 'done', completedAt: new Date(date + 'T12:00:00Z') }),
-    task('yesterday', { status: 'done', completedAt: new Date('2027-03-04T23:00:00Z') }),
-    task('legacy', { status: 'done' }),
-    task('open'),
-  ], { capacityMinutes: 0 });
+  const result = plan(
+    [
+      task('today', { status: 'done', completedAt: new Date(date + 'T12:00:00Z') }),
+      task('yesterday', { status: 'done', completedAt: new Date('2027-03-04T23:00:00Z') }),
+      task('legacy', { status: 'done' }),
+      task('open'),
+    ],
+    { capacityMinutes: 0 },
+  );
   assert.equal(result.completedMinutes, 30);
   assert.equal(result.remainingMinutes, 0);
   assert.deepEqual(taskIds(result.deferred), ['open']);

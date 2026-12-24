@@ -193,6 +193,10 @@ Compact status tags use tinted surfaces and short text labels. Deadline cards pu
 
 A slim lavender capacity bar sits above grouped work rows. Row titles and time estimates remain visible alongside the reason for placement. Scheduled work uses numbered order, and a lavender row calls out an item moved up by inherited urgency.
 
+### Sürətli əməliyyatlar
+
+Statusu tapşırıq siyahısının özündə dəyişmək olur. Günün planında başlamaq, tamamlamaq və yenidən açmaq üçün düymələr tapşırığın yanında yerləşir. Seçim menyuları kağız səthi, bənövşəyi seçim vəziyyəti və görünən klaviatura fokusu ilə eyni forma sisteminə bağlanır.
+
 ## Do's and Don'ts
 
 - **Do** keep deadlines, task names, and minute estimates scannable at each breakpoint.
