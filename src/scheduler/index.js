@@ -3,11 +3,11 @@ import { z } from 'zod';
 import { HttpError, objectId, parse } from '../http.js';
 import { buildPlan } from './plan.js';
 
-const planQuery = z.strictObject({
+export const planInputs = z.strictObject({
   date: z.iso.date().optional(),
   capacityMinutes: z.string().regex(/^\d+$/).transform(Number).pipe(z.int().min(0).max(1440)).optional(),
-  assigneeId: objectId.optional(),
 });
+const planQuery = planInputs.extend({ assigneeId: objectId.optional() });
 
 export function createSchedulerRouter(accounts, tasks) {
   const router = Router();

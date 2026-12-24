@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T19:26:02.870Z",
+  "title": "Design System: Tempo",
+  "extensions": {
+    "colorMeta": {
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk ivory",
+        "tonalRamp": [
+          "oklch(15% 0.0027 97.4)",
+          "oklch(26% 0.0042 97.4)",
+          "oklch(38% 0.0056 97.4)",
+          "oklch(49% 0.0064 97.4)",
+          "oklch(60% 0.0067 97.4)",
+          "oklch(72% 0.0057 97.4)",
+          "oklch(84% 0.0039 97.4)",
+          "oklch(95% 0.0019 97.4)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "tonalRamp": [
+          "oklch(15% 0.0021 95.1)",
+          "oklch(26% 0.0033 95.1)",
+          "oklch(38% 0.0045 95.1)",
+          "oklch(49% 0.0051 95.1)",
+          "oklch(60% 0.0054 95.1)",
+          "oklch(72% 0.0046 95.1)",
+          "oklch(84% 0.0031 95.1)",
+          "oklch(95% 0.0015 95.1)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0162 285.5)",
+          "oklch(26% 0.0251 285.5)",
+          "oklch(38% 0.0336 285.5)",
+          "oklch(49% 0.0384 285.5)",
+          "oklch(60% 0.0404 285.5)",
+          "oklch(72% 0.0344 285.5)",
+          "oklch(84% 0.0235 285.5)",
+          "oklch(95% 0.0113 285.5)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted ink",
+        "tonalRamp": [
+          "oklch(15% 0.0071 298.2)",
+          "oklch(26% 0.0110 298.2)",
+          "oklch(38% 0.0147 298.2)",
+          "oklch(49% 0.0168 298.2)",
+          "oklch(60% 0.0177 298.2)",
+          "oklch(72% 0.0151 298.2)",
+          "oklch(84% 0.0103 298.2)",
+          "oklch(95% 0.0050 298.2)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Warm rule",
+        "tonalRamp": [
+          "oklch(15% 0.0046 84.6)",
+          "oklch(26% 0.0072 84.6)",
+          "oklch(38% 0.0096 84.6)",
+          "oklch(49% 0.0110 84.6)",
+          "oklch(60% 0.0116 84.6)",
+          "oklch(72% 0.0099 84.6)",
+          "oklch(84% 0.0067 84.6)",
+          "oklch(95% 0.0032 84.6)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Aubergine",
+        "tonalRamp": [
+          "oklch(15% 0.0367 289.0)",
+          "oklch(26% 0.0569 289.0)",
+          "oklch(38% 0.0762 289.0)",
+          "oklch(49% 0.0872 289.0)",
+          "oklch(60% 0.0918 289.0)",
+          "oklch(72% 0.0781 289.0)",
+          "oklch(84% 0.0533 289.0)",
+          "oklch(95% 0.0257 289.0)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Deep aubergine",
+        "tonalRamp": [
+          "oklch(15% 0.0264 290.9)",
+          "oklch(26% 0.0408 290.9)",
+          "oklch(38% 0.0547 290.9)",
+          "oklch(49% 0.0626 290.9)",
+          "oklch(60% 0.0659 290.9)",
+          "oklch(72% 0.0560 290.9)",
+          "oklch(84% 0.0382 290.9)",
+          "oklch(95% 0.0184 290.9)"
+        ]
+      },
+      "lilac": {
+        "role": "secondary",
+        "displayName": "Lavender",
+        "tonalRamp": [
+          "oklch(15% 0.0110 299.5)",
+          "oklch(26% 0.0170 299.5)",
+          "oklch(38% 0.0228 299.5)",
+          "oklch(49% 0.0261 299.5)",
+          "oklch(60% 0.0275 299.5)",
+          "oklch(72% 0.0234 299.5)",
+          "oklch(84% 0.0159 299.5)",
+          "oklch(95% 0.0077 299.5)"
+        ]
+      },
+      "peach": {
+        "role": "secondary",
+        "displayName": "Peach",
+        "tonalRamp": [
+          "oklch(15% 0.0113 51.8)",
+          "oklch(26% 0.0175 51.8)",
+          "oklch(38% 0.0234 51.8)",
+          "oklch(49% 0.0268 51.8)",
+          "oklch(60% 0.0282 51.8)",
+          "oklch(72% 0.0239 51.8)",
+          "oklch(84% 0.0163 51.8)",
+          "oklch(95% 0.0079 51.8)"
+        ]
+      },
+      "sage": {
+        "role": "secondary",
+        "displayName": "Sage",
+        "tonalRamp": [
+          "oklch(15% 0.0107 116.1)",
+          "oklch(26% 0.0166 116.1)",
+          "oklch(38% 0.0223 116.1)",
+          "oklch(49% 0.0255 116.1)",
+          "oklch(60% 0.0268 116.1)",
+          "oklch(72% 0.0228 116.1)",
+          "oklch(84% 0.0156 116.1)",
+          "oklch(95% 0.0075 116.1)"
+        ]
+      },
+      "rose-ink": {
+        "role": "secondary",
+        "displayName": "Rose ink",
+        "tonalRamp": [
+          "oklch(15% 0.0271 38.0)",
+          "oklch(26% 0.0421 38.0)",
+          "oklch(38% 0.0563 38.0)",
+          "oklch(49% 0.0645 38.0)",
+          "oklch(60% 0.0678 38.0)",
+          "oklch(72% 0.0577 38.0)",
+          "oklch(84% 0.0394 38.0)",
+          "oklch(95% 0.0190 38.0)"
+        ]
+      },
+      "sage-ink": {
+        "role": "secondary",
+        "displayName": "Olive ink",
+        "tonalRamp": [
+          "oklch(15% 0.0196 128.0)",
+          "oklch(26% 0.0303 128.0)",
+          "oklch(38% 0.0406 128.0)",
+          "oklch(49% 0.0465 128.0)",
+          "oklch(60% 0.0489 128.0)",
+          "oklch(72% 0.0416 128.0)",
+          "oklch(84% 0.0284 128.0)",
+          "oklch(95% 0.0137 128.0)"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus violet",
+        "tonalRamp": [
+          "oklch(15% 0.0491 291.8)",
+          "oklch(26% 0.0762 291.8)",
+          "oklch(38% 0.1019 291.8)",
+          "oklch(49% 0.1167 291.8)",
+          "oklch(60% 0.1228 291.8)",
+          "oklch(72% 0.1044 291.8)",
+          "oklch(84% 0.0712 291.8)",
+          "oklch(95% 0.0344 291.8)"
+        ]
+      },
+      "completed": {
+        "role": "neutral",
+        "displayName": "Stone",
+        "tonalRamp": [
+          "oklch(15% 0.0033 91.5)",
+          "oklch(26% 0.0051 91.5)",
+          "oklch(38% 0.0069 91.5)",
+          "oklch(49% 0.0079 91.5)",
+          "oklch(60% 0.0083 91.5)",
+          "oklch(72% 0.0070 91.5)",
+          "oklch(84% 0.0048 91.5)",
+          "oklch(95% 0.0023 91.5)"
+        ]
+      },
+      "completed-ink": {
+        "role": "neutral",
+        "displayName": "Dark stone",
+        "tonalRamp": [
+          "oklch(15% 0.0037 345.7)",
+          "oklch(26% 0.0058 345.7)",
+          "oklch(38% 0.0077 345.7)",
+          "oklch(49% 0.0088 345.7)",
+          "oklch(60% 0.0093 345.7)",
+          "oklch(72% 0.0079 345.7)",
+          "oklch(84% 0.0054 345.7)",
+          "oklch(95% 0.0026 345.7)"
+        ]
+      },
+      "selected-day": {
+        "role": "primary",
+        "displayName": "Selected day lavender",
+        "tonalRamp": [
+          "oklch(15% 0.0062 306.4)",
+          "oklch(26% 0.0096 306.4)",
+          "oklch(38% 0.0129 306.4)",
+          "oklch(49% 0.0147 306.4)",
+          "oklch(60% 0.0155 306.4)",
+          "oklch(72% 0.0132 306.4)",
+          "oklch(84% 0.0090 306.4)",
+          "oklch(95% 0.0043 306.4)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0)",
+          "oklch(26% 0.0000 0)",
+          "oklch(38% 0.0000 0)",
+          "oklch(49% 0.0000 0)",
+          "oklch(60% 0.0000 0)",
+          "oklch(72% 0.0000 0)",
+          "oklch(84% 0.0000 0)",
+          "oklch(95% 0.0000 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page title"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Panel and dialog titles"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Agenda row titles"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Workspace copy and controls"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels"
+      }
+    },
+    "motion": [
+      {
+        "name": "dialog-enter",
+        "value": "170ms ease-out",
+        "purpose": "Task dialog moves up 5px and fades in when reduced motion is disabled."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-rail",
+        "value": "1260px"
+      },
+      {
+        "name": "stacked-planner",
+        "value": "1050px"
+      },
+      {
+        "name": "mobile",
+        "value": "760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The highest-priority action in its control group.",
+      "html": "<button class=\"ds-primary\" type=\"button\"><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 1024 1024\"><path fill=\"currentColor\" transform=\"translate(0 960) scale(1 -1)\" d=\"M896 448Q896 435 886.5 425.5Q877 416 864 416H544V96Q544 83 534.5 73.5Q525 64 512 64Q499 64 489.5 73.5Q480 83 480 96V416H160Q147 416 137.5 425.5Q128 435 128 448Q128 461 137.5 470.5Q147 480 160 480H480V800Q480 813 489.5 822.5Q499 832 512 832Q525 832 534.5 822.5Q544 813 544 800V480H864Q877 480 886.5 470.5Q896 461 896 448Z\"/></svg>Yeni tapşırıq</button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border:1px solid var(--line,#e7e3db);border-radius:9px;padding:0 13px;white-space:nowrap;font:760 .86rem/1.5 Manrope, \"Segoe UI\", sans-serif;cursor:pointer;color:white;background:var(--accent,#494078);border-color:var(--accent,#494078);} .ds-primary:hover{background:var(--accent-dark,#373056);border-color:var(--accent-dark,#373056)} .ds-primary:disabled{opacity:.55;cursor:wait} .ds-primary:focus-visible{outline:2px solid var(--focus,#6553a2);outline-offset:3px}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Paper-backed button for supporting actions.",
+      "html": "<button class=\"ds-secondary\" type=\"button\">Bu gün</button>",
+      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border:1px solid var(--line,#e7e3db);border-radius:9px;padding:0 13px;white-space:nowrap;font:760 .86rem/1.5 Manrope, \"Segoe UI\", sans-serif;cursor:pointer;color:var(--ink,#25243a);background:var(--paper,#fffefa);} .ds-secondary:hover{background:#eeebe5} .ds-secondary:focus-visible{outline:2px solid var(--focus,#6553a2);outline-offset:3px}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Labeled field with a paper surface and visible focus outline.",
+      "html": "<label class=\"ds-label\">Başlıq<input class=\"ds-field\" type=\"text\"></label>",
+      "css": ".ds-label{display:grid;gap:4px;font:750 .8rem/1.5 Manrope, \"Segoe UI\", sans-serif;color:var(--ink,#25243a)} .ds-field{min-height:40px;border:1px solid #d9d4dd;border-radius:8px;padding:7px 9px;min-width:0;background:var(--paper,#fffefa);color:inherit;font:560 15px/1.5 Manrope, \"Segoe UI\", sans-serif;caret-color:var(--accent,#494078)} .ds-field:focus-visible{outline:2px solid var(--focus,#6553a2);outline-offset:3px}"
+    },
+    {
+      "name": "Current navigation item",
+      "kind": "nav",
+      "refersTo": "nav-current",
+      "description": "Lavender indicates the current workspace section.",
+      "html": "<a href=\"#planner\" class=\"ds-nav\" aria-current=\"page\"><svg aria-hidden=\"true\" width=\"19\" height=\"19\" viewBox=\"0 0 1024 1024\"><path fill=\"currentColor\" transform=\"translate(0 960) scale(1 -1)\" d=\"M832 832H736V864Q736 877 726.5 886.5Q717 896 704 896Q691 896 681.5 886.5Q672 877 672 864V832H352V864Q352 877 342.5 886.5Q333 896 320 896Q307 896 297.5 886.5Q288 877 288 864V832H192Q165 832 146.5 813.5Q128 795 128 768V128Q128 101 146.5 82.5Q165 64 192 64H832Q859 64 877.5 82.5Q896 101 896 128V768Q896 795 877.5 813.5Q859 832 832 832ZM288 768V736Q288 723 297.5 713.5Q307 704 320 704Q333 704 342.5 713.5Q352 723 352 736V768H672V736Q672 723 681.5 713.5Q691 704 704 704Q717 704 726.5 713.5Q736 723 736 736V768H832V640H192V768ZM832 128H192V576H832ZM560 432Q560 412 546.0 398.0Q532 384 512 384Q492 384 478.0 398.0Q464 412 464 432Q464 452 478.0 466.0Q492 480 512 480Q532 480 546.0 466.0Q560 452 560 432ZM736 432Q736 412 722.0 398.0Q708 384 688 384Q668 384 654.0 398.0Q640 412 640 432Q640 452 654.0 466.0Q668 480 688 480Q708 480 722.0 466.0Q736 452 736 432ZM384 272Q384 252 370.0 238.0Q356 224 336 224Q316 224 302.0 238.0Q288 252 288 272Q288 292 302.0 306.0Q316 320 336 320Q356 320 370.0 306.0Q384 292 384 272ZM560 272Q560 252 546.0 238.0Q532 224 512 224Q492 224 478.0 238.0Q464 252 464 272Q464 292 478.0 306.0Q492 320 512 320Q532 320 546.0 306.0Q560 292 560 272ZM736 272Q736 252 722.0 238.0Q708 224 688 224Q668 224 654.0 238.0Q640 252 640 272Q640 292 654.0 306.0Q668 320 688 320Q708 320 722.0 306.0Q736 292 736 272Z\"/></svg><span>Həftəlik plan</span></a>",
+      "css": ".ds-nav{display:flex;align-items:center;min-height:47px;gap:12px;padding:0 12px;text-decoration:none;border-radius:9px;color:var(--muted,#615e69);font:740 .91rem/1.5 Manrope, \"Segoe UI\", sans-serif} .ds-nav:hover{background:var(--desk,#f6f5f0);color:var(--ink,#25243a)} .ds-nav[aria-current=\"page\"]{background:var(--lilac,#ece6fa);color:var(--accent-dark,#373056)} .ds-nav:focus-visible{outline:2px solid var(--focus,#6553a2);outline-offset:3px}"
+    },
+    {
+      "name": "Status tag",
+      "kind": "chip",
+      "refersTo": "status-tag",
+      "description": "A compact written status in the task list and task details.",
+      "html": "<span class=\"ds-status\">İcrada</span>",
+      "css": ".ds-status{display:inline-block;width:fit-content;border-radius:6px;padding:4px 7px;background:var(--lilac,#ece6fa);color:var(--accent-dark,#373056);font:560 .72rem/1.5 Manrope, \"Segoe UI\", sans-serif}"
+    },
+    {
+      "name": "High priority deadline",
+      "kind": "card",
+      "refersTo": "deadline-high",
+      "description": "A high-priority card with 3 filled bars.",
+      "html": "<button class=\"ds-deadline\" type=\"button\" aria-label=\"Demo videosunu çək, Yüksək prioritet, 60 dəqiqə\"><span class=\"ds-deadline-meta\"><span class=\"ds-priority\" aria-hidden=\"true\"><i></i><i></i><i></i></span><span>60 dəq</span></span><strong>Demo videosunu çək</strong></button>",
+      "css": ".ds-deadline{display:grid;align-content:start;gap:6px;min-width:0;min-height:71px;border:1px solid transparent;border-radius:8px;padding:7px 6px;text-align:left;color:var(--rose-ink,#693c2e);background:var(--peach,#fae5d9);font-family:Manrope, \"Segoe UI\", sans-serif;cursor:pointer} .ds-deadline:hover{border-color:currentColor} .ds-deadline:focus-visible{outline:2px solid var(--focus,#6553a2);outline-offset:3px} .ds-deadline-meta{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:.67rem;font-weight:760;white-space:nowrap} .ds-deadline strong{font-size:.79rem;line-height:1.28;font-weight:790;overflow-wrap:anywhere} .ds-priority{display:inline-flex;flex:none;align-items:flex-end;gap:2px;height:10px;width:10px} .ds-priority i{width:2px;height:4px;background:currentColor;border-radius:1px} .ds-priority i:nth-child(2){height:7px} .ds-priority i:nth-child(3){height:10px}"
+    },
+    {
+      "name": "Medium priority deadline",
+      "kind": "card",
+      "refersTo": "deadline-medium",
+      "description": "A medium-priority card with 2 filled bars.",
+      "html": "<button class=\"ds-deadline\" type=\"button\" aria-label=\"README-ni yenilə, Orta prioritet, 45 dəqiqə\"><span class=\"ds-deadline-meta\"><span class=\"ds-priority\" aria-hidden=\"true\"><i></i><i></i><i></i></span><span>45 dəq</span></span><strong>README-ni yenilə</strong></button>",
+      "css": ".ds-deadline{display:grid;align-content:start;gap:6px;min-width:0;min-height:71px;border:1px solid transparent;border-radius:8px;padding:7px 6px;text-align:left;color:var(--accent-dark,#373056);background:var(--lilac,#ece6fa);font-family:Manrope, \"Segoe UI\", sans-serif;cursor:pointer} .ds-deadline:hover{border-color:currentColor} .ds-deadline:focus-visible{outline:2px solid var(--focus,#6553a2);outline-offset:3px} .ds-deadline-meta{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:.67rem;font-weight:760;white-space:nowrap} .ds-deadline strong{font-size:.79rem;line-height:1.28;font-weight:790;overflow-wrap:anywhere} .ds-priority{display:inline-flex;flex:none;align-items:flex-end;gap:2px;height:10px;width:10px} .ds-priority i{width:2px;height:4px;background:currentColor;border-radius:1px} .ds-priority i:nth-child(2){height:7px} .ds-priority i:nth-child(3){height:10px} .ds-priority i:nth-child(n+3){background:none;box-shadow:inset 0 0 0 1px currentColor;opacity:.4}"
+    },
+    {
+      "name": "Low priority deadline",
+      "kind": "card",
+      "refersTo": "deadline-low",
+      "description": "A low-priority card with 1 filled bar.",
+      "html": "<button class=\"ds-deadline\" type=\"button\" aria-label=\"İş axınını xəritələ, Aşağı prioritet, 45 dəqiqə\"><span class=\"ds-deadline-meta\"><span class=\"ds-priority\" aria-hidden=\"true\"><i></i><i></i><i></i></span><span>45 dəq</span></span><strong>İş axınını xəritələ</strong></button>",
+      "css": ".ds-deadline{display:grid;align-content:start;gap:6px;min-width:0;min-height:71px;border:1px solid transparent;border-radius:8px;padding:7px 6px;text-align:left;color:var(--sage-ink,#435033);background:var(--sage,#e9edd9);font-family:Manrope, \"Segoe UI\", sans-serif;cursor:pointer} .ds-deadline:hover{border-color:currentColor} .ds-deadline:focus-visible{outline:2px solid var(--focus,#6553a2);outline-offset:3px} .ds-deadline-meta{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:.67rem;font-weight:760;white-space:nowrap} .ds-deadline strong{font-size:.79rem;line-height:1.28;font-weight:790;overflow-wrap:anywhere} .ds-priority{display:inline-flex;flex:none;align-items:flex-end;gap:2px;height:10px;width:10px} .ds-priority i{width:2px;height:4px;background:currentColor;border-radius:1px} .ds-priority i:nth-child(2){height:7px} .ds-priority i:nth-child(3){height:10px} .ds-priority i:nth-child(n+2){background:none;box-shadow:inset 0 0 0 1px currentColor;opacity:.4}"
+    },
+    {
+      "name": "Completed deadline",
+      "kind": "card",
+      "refersTo": "deadline-completed",
+      "description": "A completed card with a checkmark and a stone fill.",
+      "html": "<button class=\"ds-deadline\" type=\"button\" aria-label=\"Mövzunu dəqiqləşdir, Aşağı prioritet, 15 dəqiqə, tamamlanıb\"><span class=\"ds-deadline-meta\"><svg aria-hidden=\"true\" width=\"11\" height=\"11\" viewBox=\"0 0 1024 1024\"><path fill=\"currentColor\" transform=\"translate(0 960) scale(1 -1)\" d=\"M919 649 407 137Q402 133 396.5 130.5Q391 128 384 128Q377 128 371.5 130.5Q366 133 361 137L137 361Q133 366 130.5 371.5Q128 377 128 384Q128 397 137.5 406.5Q147 416 160 416Q167 416 172.5 413.5Q178 411 183 407L384 205L873 695Q878 699 883.5 701.5Q889 704 896 704Q909 704 918.5 694.5Q928 685 928 672Q928 665 925.5 659.5Q923 654 919 649Z\"/></svg><span>15 dəq</span></span><strong>Mövzunu dəqiqləşdir</strong></button>",
+      "css": ".ds-deadline{display:grid;align-content:start;gap:6px;min-width:0;min-height:71px;border:1px solid transparent;border-radius:8px;padding:7px 6px;text-align:left;color:#514b4e;background:#efede7;font-family:Manrope, \"Segoe UI\", sans-serif;cursor:pointer} .ds-deadline:hover{border-color:currentColor} .ds-deadline:focus-visible{outline:2px solid var(--focus,#6553a2);outline-offset:3px} .ds-deadline-meta{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:.67rem;font-weight:760;white-space:nowrap} .ds-deadline strong{font-size:.79rem;line-height:1.28;font-weight:790;overflow-wrap:anywhere}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Warm Planning Desk",
+    "overview": "Warm ivory sets the background for a working calendar. Paper panels, fine rules, and compact Manrope type keep deadlines and the day's work order easy to scan.\n\nAubergine gives primary actions and selected dates a firm edge. Peach, lavender, and sage carry priority on deadline cards, with the same ascending bar marks in the legend and on each card.",
+    "keyCharacteristics": [
+      "Warm ivory workspace and softly bordered paper panels",
+      "Aubergine primary controls and lavender selection",
+      "Priority marks paired with tinted deadline cards",
+      "Weekly deadlines paired with the selected day's work plan"
+    ],
+    "rules": [
+      {
+        "name": "The Priority Mark Rule",
+        "body": "Pair deadline-card color with the matching one-, two-, or three-bar fill in the legend. Use a checkmark for completed deadline cards.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Measures Rule",
+        "body": "Use tabular numerals for dates, plan counts, and capacity readouts that readers compare across a panel.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Surface Rule",
+        "body": "Use borders and tonal changes to show boundaries and selection.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep deadlines, task names, and minute estimates scannable at each breakpoint.",
+      "Do use the same priority mark in the legend and on its corresponding deadline card.",
+      "Do retain written status labels and visible keyboard focus."
+    ],
+    "donts": [
+      "Don't add a glow to a resting surface or selected state.",
+      "Don't use color alone to distinguish the priority of a deadline."
+    ]
+  }
+}
