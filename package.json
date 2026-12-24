@@ -10,12 +10,25 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "admin:grant": "node --env-file-if-exists=.env scripts/make-admin.js",
-    "test": "node --env-file-if-exists=.env --test"
+    "test": "node --env-file-if-exists=.env --test",
+    "start:local": "node --env-file-if-exists=.env src/server.js --local",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "format": "prettier --write src scripts test public docs README.md package.json eslint.config.js compose.yaml .github",
+    "format:check": "prettier --check src scripts test public docs README.md package.json eslint.config.js compose.yaml .github",
+    "lint": "eslint src scripts test public eslint.config.js",
+    "coverage": "node scripts/coverage.js",
+    "hooks:install": "node scripts/install-hooks.js"
   },
   "dependencies": {
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "mongodb": "^8.0.0",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
   }
 }

@@ -42,7 +42,11 @@ export async function checkStatus(tasks, current, next) {
   if (next.status !== 'todo' && dependencies.length > 0) {
     const done = await tasks.countDocuments({ _id: { $in: dependencies }, status: 'done' });
     if (done !== dependencies.length) {
-      throw new HttpError(409, 'TASK_BLOCKED', 'Finish the prerequisites before starting or completing this task.');
+      throw new HttpError(
+        409,
+        'TASK_BLOCKED',
+        'Finish the prerequisites before starting or completing this task.',
+      );
     }
   }
 

@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TEMPO_IMAGE_TAG: ci
+      MONGODB_TEST_URI: mongodb://127.0.0.1:27017
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - name: Start MongoDB for integration tests
+        run: docker compose up -d --wait --wait-timeout 90 mongo
+      - run: npm run coverage
+      - name: Test standalone SQLite
+        env:
+          TEMPO_TEST_STORAGE: local
+        run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-coverage
+          path: coverage/
+          if-no-files-found: ignore
+      - name: Semgrep
+        run: |
+          python3 -m pip install --user semgrep
+          "$HOME/.local/bin/semgrep" scan --config p/javascript --config p/secrets --error src scripts public
+      - name: Build container
+        run: docker build -t tempo:ci .
+      - name: Trivy
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: tempo:ci
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Verify Compose startup
+        run: |
+          docker compose up -d --no-build --wait --wait-timeout 90
+          curl --fail --silent --show-error http://127.0.0.1:3000/health
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v

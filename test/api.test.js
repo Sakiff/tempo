@@ -10,27 +10,32 @@ const password = 'tempo-test-password';
 const adminEmail = 'admin@example.com';
 const memberEmail = 'member@example.com';
 
-test('account and task API against MongoDB', async (t) => {
-  const mongo = new MongoClient(testUri, { serverSelectionTimeoutMS: 2000 });
+const local = process.env.TEMPO_TEST_STORAGE === 'local';
+
+test('account and task API against ' + (local ? 'local SQLite' : 'MongoDB'), async (t) => {
+  const mongo = local ? null : new MongoClient(testUri, { serverSelectionTimeoutMS: 2000 });
   const databaseName = `tempo_test_${randomUUID().replaceAll('-', '')}`;
-  const db = mongo.db(databaseName);
+  const localStore = local ? (await import('../src/local-db.js')).openLocalDatabase(':memory:') : null;
+  const db = localStore?.db ?? mongo.db(databaseName);
 
   const server = createApp(db).listen(0, '127.0.0.1');
   t.after(async () => {
     try {
       await new Promise((resolve) => server.close(resolve));
-      await db.dropDatabase();
+      if (mongo) await db.dropDatabase();
     } finally {
-      await mongo.close();
+      if (mongo) await mongo.close();
+      else await localStore.close();
     }
   });
   await once(server, 'listening');
 
   const origin = `http://127.0.0.1:${server.address().port}`;
 
-  async function call(path, { method = 'GET', body, token } = {}) {
+  async function call(path, { method = 'GET', body, token, team } = {}) {
     const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`;
+    if (team) headers['X-Tempo-Team'] = team;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
 
     const response = await fetch(origin + path, {
@@ -42,15 +47,17 @@ test('account and task API against MongoDB', async (t) => {
     return { status: response.status, data, headers: response.headers };
   }
 
-  const register = (email, name, extra) => call('/api/auth/register', {
-    method: 'POST',
-    body: { email, name, password, ...extra },
-  });
+  const register = (email, name, extra) =>
+    call('/api/auth/register', {
+      method: 'POST',
+      body: { email, name, password, ...extra },
+    });
 
-  const login = (email, secret = password) => call('/api/auth/login', {
-    method: 'POST',
-    body: { email, password: secret },
-  });
+  const login = (email, secret = password) =>
+    call('/api/auth/login', {
+      method: 'POST',
+      body: { email, password: secret },
+    });
 
   let adminToken;
   let memberToken;
@@ -62,7 +69,7 @@ test('account and task API against MongoDB', async (t) => {
     const health = await call('/health');
     assert.deepEqual(health.data, { status: 'ok', database: 'up' });
     assert.equal((await register(adminEmail, 'Admin', { role: 'admin' })).status, 400);
-    assert.equal((await register(adminEmail, 'Admin', { password: 'too short' })).status, 400);
+    assert.equal((await register(adminEmail, 'Admin', { password: 'short12' })).status, 400);
 
     const attempts = await Promise.all([
       register(' ADMIN@example.com ', 'Admin'),
@@ -76,7 +83,7 @@ test('account and task API against MongoDB', async (t) => {
     assert.equal(created.password, undefined);
     adminId = created.id;
 
-    const member = await register(memberEmail, 'Member');
+    const member = await register(memberEmail, 'Member', { password: 'tempo123' });
     memberId = member.data.user.id;
     assert.equal(member.status, 201);
     assert.equal((await register('other@example.com', 'Other')).status, 201);
@@ -99,7 +106,7 @@ test('account and task API against MongoDB', async (t) => {
     assert.equal(admin.data.user.role, 'member');
     assert.equal(admin.data.user.password, undefined);
     adminToken = admin.data.token;
-    memberToken = (await login(memberEmail)).data.token;
+    memberToken = (await login(memberEmail, 'tempo123')).data.token;
     otherToken = (await login('other@example.com')).data.token;
 
     assert.equal((await call('/api/users', { token: adminToken })).status, 403);
@@ -119,6 +126,56 @@ test('account and task API against MongoDB', async (t) => {
     assert.ok(await sessions.findOne({ _id: tokenHash }));
   });
 
+  await t.test('requires invitation acceptance and exposes only the shared roster', async () => {
+    const invite = (token) =>
+      call('/api/team/invitations', {
+        method: 'POST',
+        token,
+        body: { userId: memberId },
+      });
+    const accept = (token) => call('/api/team/invitations/accept', { method: 'POST', token });
+    const remove = (id) =>
+      call('/api/team/' + id, { method: 'PATCH', token: adminToken, body: { member: false } });
+    const memberProfile = () => call('/api/auth/me', { token: memberToken });
+    const taskFields = { title: 'Try assignment', priority: 'low', estimateMinutes: 5, assigneeId: memberId };
+    const assign = () => call('/api/tasks', { method: 'POST', token: adminToken, body: taskFields });
+
+    assert.equal((await memberProfile()).data.user.teamMember, false);
+    assert.equal((await call('/api/team', { token: memberToken })).status, 403);
+    assert.equal((await accept(memberToken)).data.error.code, 'NO_TEAM_INVITATION');
+    assert.equal((await invite(memberToken)).status, 403);
+    assert.equal(
+      (
+        await call('/api/team/' + memberId, {
+          method: 'PATCH',
+          token: adminToken,
+          body: { member: true },
+        })
+      ).status,
+      400,
+    );
+    assert.equal((await invite(adminToken)).status, 204);
+    assert.equal((await memberProfile()).data.user.teamInvitePending, true);
+    assert.equal((await memberProfile()).data.user.teamMember, false);
+    assert.equal((await assign()).data.error.code, 'INVALID_ASSIGNEE');
+    assert.equal((await accept(otherToken)).data.error.code, 'NO_TEAM_INVITATION');
+    assert.equal((await accept(memberToken)).status, 204);
+    const member = (await memberProfile()).data.user;
+    assert.equal(member.teamMember, true);
+    assert.equal(member.teamInvitePending, false);
+
+    const team = await call('/api/team', { token: memberToken });
+    assert.equal(team.status, 200);
+    assert.deepEqual(team.data.items.map(({ role }) => role).sort(), ['admin', 'member']);
+    assert.ok(team.data.items.every((person) => !Object.hasOwn(person, 'email')));
+    assert.equal((await call('/api/users', { token: memberToken })).status, 403);
+    assert.equal((await remove(memberId)).status, 204);
+    assert.equal((await accept(memberToken)).data.error.code, 'NO_TEAM_INVITATION');
+    assert.equal((await invite(adminToken)).status, 204);
+    assert.equal((await accept(memberToken)).status, 204);
+    assert.equal((await remove(adminId)).data.error.code, 'CANNOT_REMOVE_ADMIN');
+  });
+
   await t.test('allows admins to manage tasks and members to access only assigned work', async () => {
     const taskUrl = '/api/tasks';
     const fields = {
@@ -130,18 +187,38 @@ test('account and task API against MongoDB', async (t) => {
     };
     assert.equal((await call(taskUrl)).status, 401);
     assert.equal((await call(taskUrl, { method: 'POST', body: fields, token: memberToken })).status, 403);
-    assert.equal((await call(taskUrl, {
-      method: 'POST', body: { ...fields, dueDate: '2027-02-29' }, token: adminToken,
-    })).status, 400);
-    assert.equal((await call(taskUrl, {
-      method: 'POST', body: { ...fields, assigneeId: new ObjectId().toHexString() }, token: adminToken,
-    })).status, 400);
+    assert.equal(
+      (
+        await call(taskUrl, {
+          method: 'POST',
+          body: { ...fields, dueDate: '2027-02-29' },
+          token: adminToken,
+        })
+      ).status,
+      400,
+    );
+    assert.equal(
+      (
+        await call(taskUrl, {
+          method: 'POST',
+          body: { ...fields, assigneeId: new ObjectId().toHexString() },
+          token: adminToken,
+        })
+      ).status,
+      400,
+    );
 
     const created = await call(taskUrl, { method: 'POST', body: fields, token: adminToken });
     assert.equal(created.status, 201);
     assert.equal(created.data.task.status, 'todo');
     assert.equal(created.data.task.estimateMinutes, 30);
     assert.equal(created.data.task.assigneeId, memberId);
+    const removeWithWork = await call('/api/team/' + memberId, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { member: false },
+    });
+    assert.equal(removeWithWork.data.error.code, 'MEMBER_HAS_TASKS');
 
     const location = created.headers.get('location');
     const mine = await call(taskUrl + '?status=todo&limit=1', { token: memberToken });
@@ -174,17 +251,29 @@ test('account and task API against MongoDB', async (t) => {
     const day = now.toISOString().slice(0, 10);
     const nextDay = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
     const fields = { estimateMinutes: 30, priority: 'low', assigneeId: memberId };
-    const create = (body) => call(taskUrl, {
-      method: 'POST', token: adminToken, body: { ...fields, ...body },
-    });
+    const create = (body) =>
+      call(taskUrl, {
+        method: 'POST',
+        token: adminToken,
+        body: { ...fields, ...body },
+      });
     const prepare = await create({ title: 'Prepare data', dueDate: nextDay });
     const prepareId = prepare.data.task.id;
     const video = await create({
-      title: 'Record demo', dueDate: day, priority: 'high', estimateMinutes: 60, dependsOn: [prepareId],
+      title: 'Record demo',
+      dueDate: day,
+      priority: 'high',
+      estimateMinutes: 60,
+      dependsOn: [prepareId],
     });
     assert.equal(video.status, 201);
     assert.deepEqual(video.data.task.dependsOn, [prepareId]);
-    const readme = await create({ title: 'Fix README', dueDate: nextDay, priority: 'medium', estimateMinutes: 45 });
+    const readme = await create({
+      title: 'Fix README',
+      dueDate: nextDay,
+      priority: 'medium',
+      estimateMinutes: 45,
+    });
     const videoId = video.data.task.id;
 
     const memberTask = await call(taskUrl + '/' + videoId, { token: memberToken });
@@ -196,23 +285,38 @@ test('account and task API against MongoDB', async (t) => {
 
     const query = '/api/plan?date=' + day + '&capacityMinutes=90';
     const initial = await call(query + '&assigneeId=' + memberId, { token: adminToken });
-    assert.deepEqual(initial.data.scheduled.map(({ taskId }) => taskId), [prepareId, readme.data.task.id]);
+    assert.deepEqual(
+      initial.data.scheduled.map(({ taskId }) => taskId),
+      [prepareId, readme.data.task.id],
+    );
     assert.equal(initial.data.scheduled[0].inheritedFromTaskId, videoId);
     assert.deepEqual(initial.data.blocked[0].blockedBy, [prepareId]);
 
-    const update = (id, body, token = memberToken) => call(taskUrl + '/' + id, { method: 'PATCH', body, token });
+    const update = (id, body, token = memberToken) =>
+      call(taskUrl + '/' + id, { method: 'PATCH', body, token });
     const premature = await update(videoId, { status: 'done' });
     assert.equal(premature.status, 409);
     assert.equal(premature.data.error.code, 'TASK_BLOCKED');
-    assert.equal((await call(taskUrl + '/' + prepareId, { method: 'DELETE', token: adminToken })).status, 409);
+    assert.equal(
+      (await call(taskUrl + '/' + prepareId, { method: 'DELETE', token: adminToken })).status,
+      409,
+    );
 
     const completion = await update(prepareId, { status: 'done' });
     const completionDay = completion.data.task.completedAt.slice(0, 10);
-    const nextPlan = await call('/api/plan?date=' + completionDay + '&capacityMinutes=90', { token: memberToken });
-    assert.deepEqual(nextPlan.data.scheduled.map(({ taskId }) => taskId), [videoId]);
+    const nextPlan = await call('/api/plan?date=' + completionDay + '&capacityMinutes=90', {
+      token: memberToken,
+    });
+    assert.deepEqual(
+      nextPlan.data.scheduled.map(({ taskId }) => taskId),
+      [videoId],
+    );
     assert.equal(nextPlan.data.completedMinutes, 30);
     assert.equal(nextPlan.data.remainingMinutes, 0);
-    assert.deepEqual(nextPlan.data.deferred.map(({ taskId }) => taskId), [readme.data.task.id]);
+    assert.deepEqual(
+      nextPlan.data.deferred.map(({ taskId }) => taskId),
+      [readme.data.task.id],
+    );
     assert.deepEqual(nextPlan.data.blocked, []);
 
     assert.equal((await update(videoId, { status: 'in_progress' })).status, 200);
@@ -224,23 +328,184 @@ test('account and task API against MongoDB', async (t) => {
   await t.test('rejects invalid, direct and concurrent indirect dependency cycles', async () => {
     const taskUrl = '/api/tasks';
     const fields = { estimateMinutes: 30, priority: 'low', assigneeId: memberId };
-    const create = (title, extra) => call(taskUrl, {
-      method: 'POST', token: adminToken, body: { title, ...fields, ...extra },
-    });
+    const create = (title, extra) =>
+      call(taskUrl, {
+        method: 'POST',
+        token: adminToken,
+        body: { title, ...fields, ...extra },
+      });
     const first = (await create('First')).data.task.id;
     const second = (await create('Second')).data.task.id;
     const third = (await create('Third', { dependsOn: [second] })).data.task.id;
 
-    const update = (id, dependsOn) => call(taskUrl + '/' + id, {
-      method: 'PATCH', token: adminToken, body: { dependsOn },
-    });
-    assert.equal((await update(first, [new ObjectId().toHexString()])).data.error.code, 'DEPENDENCY_NOT_FOUND');
+    const update = (id, dependsOn) =>
+      call(taskUrl + '/' + id, {
+        method: 'PATCH',
+        token: adminToken,
+        body: { dependsOn },
+      });
+    assert.equal(
+      (await update(first, [new ObjectId().toHexString()])).data.error.code,
+      'DEPENDENCY_NOT_FOUND',
+    );
     assert.equal((await update(first, [second, second])).data.error.code, 'DUPLICATE_DEPENDENCY');
     assert.equal((await update(first, [first])).data.error.code, 'DEPENDENCY_CYCLE');
 
     const outcomes = await Promise.all([update(first, [third]), update(second, [first])]);
     assert.deepEqual(outcomes.map(({ status }) => status).sort(), [200, 409]);
     assert.equal(outcomes.find(({ status }) => status === 409).data.error.code, 'DEPENDENCY_CYCLE');
+  });
+
+  await t.test('keeps timers and capacity private while stopping a completed task', async () => {
+    const taskUrl = '/api/tasks';
+    const create = (title) =>
+      call(taskUrl, {
+        method: 'POST',
+        token: adminToken,
+        body: { title, estimateMinutes: 30, priority: 'medium', assigneeId: memberId },
+      });
+    const first = (await create('Timed work')).data.task.id;
+    const second = (await create('More timed work')).data.task.id;
+    const timer = (token) => call('/api/work-time', { token });
+    const start = (id, token) =>
+      call('/api/work-time/start', { method: 'POST', body: { taskId: id }, token });
+    const stop = () => call('/api/work-time/stop', { method: 'POST', token: memberToken });
+
+    const budget = await call('/api/work-time/capacity', {
+      method: 'PATCH',
+      token: memberToken,
+      body: { capacityMinutes: 120 },
+    });
+    assert.equal(budget.status, 204);
+    assert.equal((await timer(memberToken)).data.capacityMinutes, 120);
+    assert.equal((await start(first, adminToken)).status, 404);
+    assert.equal((await start(first, memberToken)).status, 204);
+    assert.equal((await call(taskUrl + '/' + first, { token: memberToken })).data.task.status, 'in_progress');
+    assert.equal((await start(second, memberToken)).data.error.code, 'TIMER_RUNNING');
+    assert.equal((await timer(memberToken)).data.active.taskId, first);
+    assert.equal((await timer(adminToken)).data.active, null);
+    assert.equal((await call('/api/work-time?assigneeId=' + memberId, { token: adminToken })).status, 400);
+    const shared = await call('/api/plan?assigneeId=' + memberId, { token: adminToken });
+    assert.equal(shared.data.shared, true);
+    for (const key of ['capacityMinutes', 'completedMinutes', 'remainingMinutes', 'trackedMs', 'active']) {
+      assert.equal(Object.hasOwn(shared.data, key), false);
+    }
+    const adminTasks = await call(taskUrl, { token: adminToken });
+    const memberTasks = await call(taskUrl, { token: memberToken });
+    assert.ok(adminTasks.data.items.some(({ id }) => id === first));
+    assert.ok(memberTasks.data.items.every(({ assigneeId }) => assigneeId === memberId));
+
+    const now = Date.now();
+    const timeStore = db.collection('work_time');
+    const yesterday = new Date(now - 86400000).toISOString().slice(0, 10);
+    const priorStart = Date.parse(yesterday + 'T12:00:00Z');
+    await timeStore.updateOne(
+      { _id: new ObjectId(memberId) },
+      {
+        $set: { active: { taskId: first, startedAt: priorStart } },
+      },
+    );
+    const past = await call('/api/work-time?date=' + yesterday, { token: memberToken });
+    assert.equal(past.data.trackedMs, 12 * 60 * 60 * 1000);
+    assert.equal(past.data.ticking, false);
+    assert.equal((await stop()).status, 204);
+    const stopped = await timer(memberToken);
+    assert.equal(stopped.data.active, null);
+    assert.ok(stopped.data.trackedMs >= 0);
+    assert.equal((await timer(memberToken)).data.trackedMs, stopped.data.trackedMs);
+
+    assert.equal((await start(second, memberToken)).status, 204);
+    const done = await call(taskUrl + '/' + second, {
+      method: 'PATCH',
+      token: memberToken,
+      body: { status: 'done' },
+    });
+    assert.equal(done.status, 200);
+    assert.equal((await timer(memberToken)).data.active, null);
+  });
+
+  await t.test('isolates teams and protects the founder from another admin', async () => {
+    const makeTeam = (token, name) => call('/api/workspaces', { method: 'POST', token, body: { name } });
+    const created = await makeTeam(memberToken, 'Team Aurora');
+    assert.equal(created.status, 201);
+    const team = created.data.team.id;
+    assert.equal(created.data.team.founder, true);
+    assert.equal(created.data.team.role, 'admin');
+    const otherTeam = (await makeTeam(adminToken, 'Separate team')).data.team.id;
+    assert.equal((await call('/api/team', { team, token: otherToken })).status, 403);
+    assert.equal((await call('/api/tasks', { team: otherTeam, token: memberToken })).status, 403);
+
+    const invite = (email) =>
+      call('/api/team/invitations', {
+        method: 'POST',
+        team,
+        token: memberToken,
+        body: { email },
+      });
+    const accept = (token) => call('/api/workspaces/' + team + '/accept', { method: 'POST', token });
+    const updateRole = (id, token, role) =>
+      call('/api/team/' + id + '/role', {
+        method: 'PATCH',
+        team,
+        token,
+        body: { role },
+      });
+    assert.equal((await invite(adminEmail)).status, 204);
+    assert.equal((await call('/api/tasks', { team, token: adminToken })).status, 403);
+    const listed = (await call('/api/workspaces', { token: adminToken })).data.items;
+    assert.equal(listed.find(({ id }) => id === team).pending, true);
+    assert.equal((await accept(adminToken)).status, 204);
+    assert.equal((await call('/api/auth/me', { team, token: adminToken })).data.user.role, 'member');
+    assert.equal((await updateRole(memberId, adminToken, 'member')).status, 403);
+    assert.equal((await updateRole(adminId, memberToken, 'admin')).status, 204);
+    assert.equal((await call('/api/auth/me', { team, token: adminToken })).data.user.role, 'admin');
+
+    const result = await call('/api/tasks', {
+      method: 'POST',
+      team,
+      token: adminToken,
+      body: { title: 'Founders work', assigneeId: memberId, priority: 'high' },
+    });
+    assert.equal(result.status, 201);
+    assert.equal(result.data.task.estimateMinutes, 30);
+    const id = result.data.task.id;
+    assert.equal(
+      (await updateRole(memberId, adminToken, 'member')).data.error.code,
+      'TEAM_FOUNDER_PROTECTED',
+    );
+    const kick = await call('/api/team/' + memberId, {
+      method: 'PATCH',
+      team,
+      token: adminToken,
+      body: { member: false },
+    });
+    assert.equal(kick.data.error.code, 'TEAM_FOUNDER_PROTECTED');
+
+    const ownTasks = await call('/api/tasks', { team, token: adminToken });
+    const separateTasks = await call('/api/tasks', { team: otherTeam, token: adminToken });
+    assert.ok(ownTasks.data.items.some((task) => task.id === id));
+    assert.ok(separateTasks.data.items.every((task) => task.id !== id));
+    assert.equal((await call('/api/tasks/' + id, { team: otherTeam, token: adminToken })).status, 404);
+    assert.equal((await call('/api/tasks/' + id, { token: adminToken })).status, 404);
+    const crossDependency = await call('/api/tasks', {
+      method: 'POST',
+      team: otherTeam,
+      token: adminToken,
+      body: {
+        title: 'Invalid external dependency',
+        assigneeId: adminId,
+        estimateMinutes: 20,
+        priority: 'low',
+        dependsOn: [id],
+      },
+    });
+    assert.equal(crossDependency.data.error.code, 'DEPENDENCY_NOT_FOUND');
+    assert.equal((await updateRole(adminId, memberToken, 'member')).status, 204);
+    assert.equal((await call('/api/auth/me', { team, token: adminToken })).data.user.role, 'member');
+    assert.equal(
+      (await call('/api/auth/me', { team: otherTeam, token: adminToken })).data.user.role,
+      'admin',
+    );
   });
 
   await t.test('rejects expired and revoked sessions', async () => {

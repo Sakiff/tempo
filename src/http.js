@@ -21,7 +21,10 @@ export function parse(schema, input) {
   throw new HttpError(400, 'VALIDATION_ERROR', 'Check the request fields.', details);
 }
 
-export const objectId = z.hex().length(24).transform((value) => new ObjectId(value));
+export const objectId = z
+  .hex()
+  .length(24)
+  .transform((value) => new ObjectId(value));
 
 const decimal = z.string().regex(/^\d+$/).transform(Number);
 export const pagination = z.strictObject({

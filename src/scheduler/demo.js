@@ -22,8 +22,18 @@ function sampleTasks(today) {
   const createdAt = new Date(shiftDate(today, -7));
   function task(id, title, priority, estimateMinutes, dueDate, assigneeId, extra = {}) {
     return {
-      id, title, priority, estimateMinutes, dueDate, assigneeId, createdAt,
-      description: '', status: 'todo', completedAt: null, dependsOn: [], ...extra,
+      id,
+      title,
+      priority,
+      estimateMinutes,
+      dueDate,
+      assigneeId,
+      createdAt,
+      description: '',
+      status: 'todo',
+      completedAt: null,
+      dependsOn: [],
+      ...extra,
     };
   }
   return [
@@ -40,7 +50,8 @@ function sampleTasks(today) {
     task('layout', 'Təqvim görünüşünü yoxla', 'low', 40, shiftDate(monday, 3), 'murad'),
     task('slides', 'Müdafiə slaydlarını hazırla', 'medium', 50, shiftDate(monday, 5), 'nigar'),
     task('scope', 'Mövzunu dəqiqləşdir', 'low', 15, monday, 'leyla', {
-      status: 'done', completedAt: new Date(today + 'T08:00:00Z'),
+      status: 'done',
+      completedAt: new Date(today + 'T08:00:00Z'),
     }),
   ];
 }
@@ -49,12 +60,22 @@ export function createDemoRouter() {
   const router = Router();
   router.get('/', (request, response) => {
     const today = new Date().toISOString().slice(0, 10);
-    const { date = today, capacityMinutes = 120, assigneeId = people[0].id } = parse(
+    const {
+      date = today,
+      capacityMinutes = 120,
+      assigneeId = people[0].id,
+    } = parse(
       planInputs.extend({ assigneeId: z.enum(['leyla', 'murad', 'nigar']).optional() }),
       request.query,
     );
     const tasks = sampleTasks(today);
-    const plan = buildPlan(tasks, { assigneeId, viewerId: assigneeId, canSeeAll: true, date, capacityMinutes });
+    const plan = buildPlan(tasks, {
+      assigneeId,
+      viewerId: assigneeId,
+      canSeeAll: true,
+      date,
+      capacityMinutes,
+    });
     response.set('Cache-Control', 'no-store').json({ people, tasks, plan });
   });
   return router;

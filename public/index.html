@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="az">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f5f0">
-    <meta name="description" content="Tempo komanda üçün prioritet və asılılıqlara əsaslanan iş planlayıcısıdır.">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f5f0" />
+    <meta
+      name="description"
+      content="Tempo komanda üçün prioritet və asılılıqlara əsaslanan iş planlayıcısıdır."
+    />
     <title>Tempo · Komanda planlayıcısı</title>
-    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/styles.css" />
     <script type="module" src="/main.js"></script>
   </head>
   <body>
@@ -14,5 +17,20 @@
     <div id="app"><p class="boot" role="status">Tempo açılır…</p></div>
     <div id="announcement" class="visually-hidden" role="status"></div>
     <dialog id="task-dialog" aria-labelledby="dialog-title"></dialog>
+    <dialog
+      class="confirmation-dialog"
+      id="confirmation-dialog"
+      aria-labelledby="confirmation-title"
+      aria-describedby="confirmation-description"
+    >
+      <form method="dialog">
+        <h2 id="confirmation-title"></h2>
+        <p id="confirmation-description"></p>
+        <div class="dialog-buttons">
+          <button class="button flat" value="cancel" autofocus>Ləğv et</button>
+          <button class="button danger-confirm" value="accept"></button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

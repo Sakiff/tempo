@@ -45,8 +45,12 @@ export function buildPlan(tasks, { assigneeId, date, capacityMinutes, viewerId, 
   const sources = inheritedUrgency(active);
   const canSee = (task) => task && (canSeeAll || task.assigneeId === viewerId);
   const completedMinutes = tasks
-    .filter((task) => task.assigneeId === assigneeId && task.status === 'done'
-      && task.completedAt?.toISOString().slice(0, 10) === date)
+    .filter(
+      (task) =>
+        task.assigneeId === assigneeId &&
+        task.status === 'done' &&
+        task.completedAt?.toISOString().slice(0, 10) === date,
+    )
     .reduce((minutes, task) => minutes + task.estimateMinutes, 0);
 
   const availableMinutes = Math.max(0, capacityMinutes - completedMinutes);
@@ -54,9 +58,14 @@ export function buildPlan(tasks, { assigneeId, date, capacityMinutes, viewerId, 
   const scheduled = [];
   const deferred = [];
   const blocked = [];
-  const ordered = [...active.values()].filter((task) => task.assigneeId === assigneeId)
-    .sort((left, right) => compareUrgency(sources.get(left.id), sources.get(right.id))
-      || left.createdAt - right.createdAt || left.id.localeCompare(right.id));
+  const ordered = [...active.values()]
+    .filter((task) => task.assigneeId === assigneeId)
+    .sort(
+      (left, right) =>
+        compareUrgency(sources.get(left.id), sources.get(right.id)) ||
+        left.createdAt - right.createdAt ||
+        left.id.localeCompare(right.id),
+    );
 
   for (const task of ordered) {
     const openPrerequisites = task.dependsOn.filter((id) => byId.get(id)?.status !== 'done');
@@ -89,7 +98,14 @@ export function buildPlan(tasks, { assigneeId, date, capacityMinutes, viewerId, 
   }
 
   return {
-    assigneeId, date, capacityMinutes, completedMinutes, scheduledMinutes: availableMinutes - remainingMinutes,
-    remainingMinutes, scheduled, deferred, blocked,
+    assigneeId,
+    date,
+    capacityMinutes,
+    completedMinutes,
+    scheduledMinutes: availableMinutes - remainingMinutes,
+    remainingMinutes,
+    scheduled,
+    deferred,
+    blocked,
   };
 }
